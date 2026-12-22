@@ -1,14 +1,15 @@
 // Career and education entries use a discriminated union for clear typed data.
 type WorkExperience = {
-  type: "work";
+  kind: "work";
   period: string;
   organization: string;
   role: string;
+  location?: string;
   tags: string[];
 };
 
 type EducationExperience = {
-  type: "education";
+  kind: "education";
   qualification: string;
   location: string;
 };
@@ -17,21 +18,23 @@ export type Experience = WorkExperience | EducationExperience;
 
 export const experience: Experience[] = [
   {
-    type: "work",
+    kind: "work",
     period: "2026 – Present",
-    organization: "OpenClassrooms (Remote)",
+    organization: "OpenClassrooms",
     role: "Software Developer — AI Builder track",
+    location: "Remote",
     tags: ["ai", "react", "python"],
   },
   {
-    type: "work",
+    kind: "work",
     period: "Previous experience",
-    organization: "Teleperformance Kékéli (Lomé) — for Orange France Pro",
+    organization: "Teleperformance Kékéli — for Orange France Pro",
     role: "Technical Customer Advisor",
+    location: "Lomé",
     tags: ["customer-support", "diagnostics", "communication"],
   },
   {
-    type: "education",
+    kind: "education",
     qualification: "Baccalauréat, scientific track",
     location: "Lomé, Togo",
   },
