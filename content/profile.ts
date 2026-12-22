@@ -17,7 +17,7 @@ export const profile = {
   name: "Manassé PETEOU",
   title: "Full-Stack Developer & AI Builder",
   subtitle: "I design, build, and ship AI-powered web applications from scratch.",
-  location: "Lomé, Togo 🇹🇬",
+  location: "Lomé, Togo",
   availability: "Open to 100% remote roles worldwide 🌍",
   links: {
     github: "https://github.com/manopeteou",
