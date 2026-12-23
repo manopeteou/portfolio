@@ -5,6 +5,7 @@ export type Project = {
   title: string;
   description: string;
   stack: string[];
+  cover?: { src: string; alt: string };
   links?: { label: string; href: string }[];
 };
 

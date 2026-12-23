@@ -1,5 +1,7 @@
 import { profile } from "@/content/profile";
 import { QuickLinks } from "@/components/sections/QuickLinks";
+import { BackToTop } from "@/components/BackToTop";
+import { LocalClock } from "@/components/LocalClock";
 
 export function Footer() {
   return (
@@ -10,8 +12,12 @@ export function Footer() {
       </p>
       <QuickLinks />
       <p className="text-sm text-muted-foreground">
+        Local time in Lomé: <LocalClock />
+      </p>
+      <p className="text-sm text-muted-foreground">
         Built with Next.js and a lot of coffee
       </p>
+      <BackToTop />
     </footer>
   );
 }

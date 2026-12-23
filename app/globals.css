@@ -71,47 +71,230 @@
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  color-scheme: dark;
+  --background: #0E0C0D;
+  --foreground: #F5EFEF;
+  --card: #1A1517;
+  --card-foreground: #F5EFEF;
+  --popover: #1A1517;
+  --popover-foreground: #F5EFEF;
+  --primary: #E8A0B4;
+  --primary-foreground: #111111;
+  --secondary: #1A1517;
+  --secondary-foreground: #F5EFEF;
+  --muted: #1A1517;
+  --muted-foreground: #B9AEB1;
+  --accent: #1A1517;
+  --accent-foreground: #F5EFEF;
+  --border: #2A2225;
+  --input: #2A2225;
+  --ring: #B8975A;
+  --gold: #B8975A;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
     @apply bg-background text-foreground;
+    position: relative;
+    min-height: 100vh;
   }
+
+  body::before {
+    position: fixed;
+    z-index: 40;
+    pointer-events: none;
+    content: "";
+    inset: 0;
+    opacity: 0.04;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.65'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+  }
+
   html {
     @apply font-sans;
+    scroll-padding-top: 6rem;
+  }
+
+  ::selection {
+    color: #111111;
+    background: #E8A0B4;
+  }
+
+  * {
+    scrollbar-color: var(--gold) var(--background);
+    scrollbar-width: thin;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  @keyframes hero-drift {
+    from {
+      transform: scale(1.02) translate3d(-0.4%, 0, 0);
+    }
+
+    to {
+      transform: scale(1.09) translate3d(0.5%, -0.5%, 0);
+    }
+  }
+
+  .hero-image-drift {
+    animation: hero-drift 32s ease-in-out infinite alternate;
+  }
+
+  .stack-marquee-mask {
+    mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
+    -webkit-mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
+  }
+
+  .stack-marquee-mask:hover .stack-marquee-track {
+    animation-play-state: paused;
+  }
+
+  .stack-marquee-track {
+    animation: stack-marquee 46s linear infinite;
+  }
+
+  .project-spotlight::before {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+    content: "";
+    opacity: 0;
+    background: radial-gradient(
+      360px circle at var(--spotlight-x, 50%) var(--spotlight-y, 50%),
+      color-mix(in srgb, var(--gold) 12%, transparent),
+      transparent 72%
+    );
+    transition: opacity 180ms ease;
+  }
+
+  .project-spotlight:hover {
+    border-color: var(--gold);
+  }
+
+  .project-spotlight:hover::before {
+    opacity: 1;
+  }
+
+  .timeline-content {
+    opacity: 0;
+    transform: translateY(20px);
+    transition:
+      opacity 450ms ease,
+      transform 450ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 180ms ease,
+      background-color 180ms ease;
+  }
+
+  .timeline-item[data-visible="true"] .timeline-content {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+
+  @keyframes stack-marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  .chat-shimmer::after {
+    position: absolute;
+    inset: -35% auto -35% -65%;
+    width: 35%;
+    content: "";
+    pointer-events: none;
+    transform: skewX(-20deg);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 28%), transparent);
+    transition: transform 650ms ease;
+  }
+
+  .chat-shimmer:hover::after {
+    transform: translateX(470%) skewX(-20deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .hero-image-drift {
+      animation: none;
+      transform: none;
+    }
+
+    .chat-shimmer::after {
+      transition: none;
+    }
+
+    .stack-marquee-mask {
+      mask-image: none;
+      -webkit-mask-image: none;
+    }
+
+    .stack-marquee-track {
+      width: 100%;
+      flex-wrap: wrap;
+      justify-content: center;
+      animation: none;
+      gap: 1.25rem 0;
+    }
+
+    .stack-marquee-track > ul[aria-hidden="true"] {
+      display: none;
+    }
+
+    .project-spotlight::before {
+      display: none;
+      transition: none;
+    }
+
+    .timeline-content {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .timeline-content[data-side="left"] {
+      transform: translateX(-24px);
+    }
+
+    .timeline-content[data-side="right"] {
+      transform: translateX(24px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .timeline-content[data-side] {
+      opacity: 1;
+      transform: none;
+      transition: none;
+    }
+
+    .timeline-svg-line {
+      stroke-dasharray: 1 0 !important;
+      stroke-dashoffset: 0 !important;
+    }
+
+    .scroll-progress {
+      display: none;
+    }
   }
 }

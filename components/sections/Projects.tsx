@@ -1,11 +1,13 @@
-import { ProjectCard } from "@/components/ProjectCard";
-import { projects } from "@/content/projects";
+import { ProjectFeed } from "@/components/sections/ProjectFeed";
 
 export function Projects() {
   return (
-    <section id="projects" aria-labelledby="projects-title">
+    <section id="projects" aria-labelledby="projects-title" className="scroll-mt-24">
       <div className="mb-8">
-        <div className="mb-4 h-px w-12 bg-gold" aria-hidden="true" />
+        <div className="mb-4 h-px w-14 bg-gold" aria-hidden="true" />
+        <p className="mb-2 text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
+          Selected work
+        </p>
         <h2
           id="projects-title"
           className="font-heading text-3xl font-medium tracking-tight sm:text-4xl"
@@ -13,14 +15,7 @@ export function Projects() {
           Shipped &amp; Building
         </h2>
       </div>
-
-      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {projects.map((project) => (
-          <li key={project.title}>
-            <ProjectCard project={project} />
-          </li>
-        ))}
-      </ul>
+      <ProjectFeed />
     </section>
   );
 }

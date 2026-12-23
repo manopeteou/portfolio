@@ -1,36 +1,21 @@
-import { Button } from "@/components/ui/button";
-import { profile } from "@/content/profile";
-import { QuickLinks } from "@/components/sections/QuickLinks";
+import { AmbientLayer } from "@/components/effects/AmbientLayer";
+import { HeroCopy } from "@/components/sections/HeroCopy";
+import { HeroPortrait } from "@/components/sections/HeroPortrait";
 
 export function Hero() {
   return (
     <section
+      id="hero"
       aria-labelledby="hero-title"
-      className="flex min-h-svh flex-col items-center justify-center py-16 text-center"
+      className="relative isolate grid min-h-[calc(100svh-4rem)] items-center gap-8 py-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:py-12"
     >
-      <div className="mb-8 h-px w-14 bg-gold" aria-hidden="true" />
-      <h1
-        id="hero-title"
-        className="font-heading text-4xl font-medium tracking-tight sm:text-6xl"
-      >
-        {profile.name}
-      </h1>
-      <p className="mt-4 text-lg font-medium sm:text-xl">{profile.title}</p>
-      <p className="mx-auto mt-5 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-        {profile.subtitle}
-      </p>
-
-      <div className="mt-6 space-y-2 text-sm text-muted-foreground sm:text-base">
-        <p>{profile.location}</p>
-        <p>{profile.availability}</p>
+      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[3rem] bg-[radial-gradient(ellipse_at_68%_38%,color-mix(in_srgb,var(--primary)_17%,transparent),transparent_58%)]" />
+      <AmbientLayer />
+      <div className="relative z-10 order-2 lg:order-1">
+        <HeroCopy />
       </div>
-
-      <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
-        <QuickLinks />
-        <Button asChild className="rounded-full">
-          {/* TODO: Connect this link to the AI assistant when chat is implemented. */}
-          <a href="#assistant">Chat with my AI ✨</a>
-        </Button>
+      <div className="relative z-10 order-1 mx-auto w-[min(74%,22rem)] lg:order-2 lg:w-full lg:max-w-[31rem]">
+        <HeroPortrait />
       </div>
     </section>
   );
