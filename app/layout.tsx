@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
+import { ChatLauncher } from "@/components/chat/ChatLauncher";
+import { ChatProvider } from "@/components/chat/ChatProvider";
+import { ChatWindow } from "@/components/chat/ChatWindow";
 import "./globals.css";
 
 const inter = Inter({
@@ -22,7 +25,13 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} ${playfairDisplay.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">{children}</body>
+      <body className="min-h-full font-sans">
+        <ChatProvider>
+          {children}
+          <ChatLauncher />
+          <ChatWindow />
+        </ChatProvider>
+      </body>
     </html>
   );
 }

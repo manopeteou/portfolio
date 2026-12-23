@@ -5,6 +5,7 @@ import {
   Mail,
   type LucideIcon,
 } from "lucide-react";
+import { ChatOpenButton } from "@/components/chat/ChatOpenButton";
 import { Button } from "@/components/ui/button";
 import { profile } from "@/content/profile";
 
@@ -90,10 +91,7 @@ export function Hero() {
               </li>
             ))}
             <li>
-              <Button asChild className="rounded-full">
-                {/* TODO: Connect this link to the AI assistant when chat is implemented. */}
-                <a href="#assistant">Chat with my AI ✨</a>
-              </Button>
+              <ChatOpenButton />
             </li>
           </ul>
         </nav>
