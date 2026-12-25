@@ -1,4 +1,5 @@
 import { buildSystemPrompt } from "@/lib/prompt";
+import { checkChatRateLimit } from "@/lib/rate-limit";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -110,6 +111,35 @@ function jsonError(message: string, status: number): Response {
   return Response.json({ error: message }, { status });
 }
 
+function hasValidOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  const forwardedHost = request.headers
+    .get("x-forwarded-host")
+    ?.split(",", 1)[0]
+    ?.trim();
+  const requestHost =
+    forwardedHost || request.headers.get("host") || new URL(request.url).host;
+  if (!origin || !requestHost) return false;
+
+  try {
+    const originUrl = new URL(origin);
+    if (originUrl.protocol !== "http:" && originUrl.protocol !== "https:") {
+      return false;
+    }
+    if (originUrl.host.toLowerCase() === requestHost.toLowerCase()) return true;
+
+    const localHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
+    const requestHostname = new URL(`http://${requestHost}`).hostname.toLowerCase();
+    return (
+      process.env.NODE_ENV !== "production" &&
+      localHosts.has(originUrl.hostname.toLowerCase()) &&
+      localHosts.has(requestHostname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 function messageText(value: unknown): string {
   if (!isRecord(value) || !Array.isArray(value.choices)) return "";
   const choice = value.choices[0];
@@ -186,7 +216,15 @@ function openRouterTextStream(body: ReadableStream<Uint8Array>): ReadableStream<
   });
 }
 
+function wait(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
 export async function POST(request: Request): Promise<Response> {
+  if (!hasValidOrigin(request)) {
+    return jsonError("Invalid request origin.", 403);
+  }
+
   let payload: unknown;
   try {
     payload = await request.json();
@@ -201,6 +239,26 @@ export async function POST(request: Request): Promise<Response> {
     return jsonError("Invalid request.", 400);
   }
 
+  const rateLimit = await checkChatRateLimit(request);
+  if (!rateLimit.allowed) {
+    if (rateLimit.reason === "visitor") {
+      return Response.json(
+        {
+          error: "rate_limited",
+          retryAfterSeconds: rateLimit.retryAfterSeconds,
+        },
+        {
+          status: 429,
+          headers: { "Retry-After": String(rateLimit.retryAfterSeconds) },
+        },
+      );
+    }
+    if (rateLimit.reason === "daily_cap") {
+      return Response.json({ error: "daily_cap" }, { status: 503 });
+    }
+    return jsonError("The assistant is unavailable right now.", 503);
+  }
+
   const apiKey = process.env.OPENROUTER_API_KEY;
   const model = process.env.CHAT_MODEL;
   if (!apiKey || !model?.trim()) {
@@ -209,22 +267,30 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        stream: true,
-        messages: [
-          { role: "system", content: buildSystemPrompt() },
-          ...parsed.messages,
-        ],
-      }),
-      cache: "no-store",
+    const requestBody = JSON.stringify({
+      model,
+      stream: true,
+      max_tokens: 1500,
+      messages: [
+        { role: "system", content: buildSystemPrompt() },
+        ...parsed.messages,
+      ],
     });
+    const sendToProvider = () =>
+      fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: requestBody,
+        cache: "no-store",
+      });
+    let response = await sendToProvider();
+    if (response.status === 429) {
+      await wait(1500);
+      response = await sendToProvider();
+    }
 
     if (!response.ok || !response.body) {
       if (response.status === 429 || response.status >= 500) {

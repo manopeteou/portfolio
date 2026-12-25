@@ -11,6 +11,33 @@ type Message = {
   parts: { type: "text"; text: string }[];
 };
 
+type ChatError = "generic" | "unavailable" | "daily-cap";
+
+function errorCode(payload: unknown): string | null {
+  if (typeof payload !== "object" || payload === null || !("error" in payload)) {
+    return null;
+  }
+  return typeof payload.error === "string" ? payload.error : null;
+}
+
+function retrySeconds(payload: unknown, header: string | null): number {
+  const headerSeconds = Number(header);
+  if (Number.isSafeInteger(headerSeconds) && headerSeconds > 0) {
+    return headerSeconds;
+  }
+  if (
+    typeof payload === "object" &&
+    payload !== null &&
+    "retryAfterSeconds" in payload &&
+    typeof payload.retryAfterSeconds === "number" &&
+    Number.isSafeInteger(payload.retryAfterSeconds) &&
+    payload.retryAfterSeconds > 0
+  ) {
+    return payload.retryAfterSeconds;
+  }
+  return 1;
+}
+
 const suggestedQuestions = [
   "What projects has Manassé shipped?",
   "What is his tech stack?",
@@ -27,7 +54,8 @@ export function ChatWindow() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isStreaming, setIsStreaming] = useState(false);
-  const [error, setError] = useState<"generic" | "unavailable" | null>(null);
+  const [error, setError] = useState<ChatError | null>(null);
+  const [rateLimitSeconds, setRateLimitSeconds] = useState<number | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const requestRef = useRef<AbortController | null>(null);
@@ -55,6 +83,18 @@ export function ChatWindow() {
     }
   }, [isOpen, messages, isStreaming]);
 
+  useEffect(() => {
+    if (rateLimitSeconds === null) return;
+    const timer = window.setTimeout(
+      () =>
+        setRateLimitSeconds((seconds) =>
+          seconds === null || seconds <= 1 ? null : seconds - 1,
+        ),
+      1000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [rateLimitSeconds]);
+
   useEffect(() => () => requestRef.current?.abort(), []);
 
   async function requestReply(history: Message[]) {
@@ -67,6 +107,7 @@ export function ChatWindow() {
 
     setMessages([...history, assistantMessage]);
     setError(null);
+    setRateLimitSeconds(null);
     setIsStreaming(true);
 
     const controller = new AbortController();
@@ -81,7 +122,23 @@ export function ChatWindow() {
       });
 
       if (!response.ok) {
-        setError(response.status === 503 ? "unavailable" : "generic");
+        let payload: unknown = null;
+        try {
+          payload = await response.json();
+        } catch {
+          payload = null;
+        }
+
+        if (response.status === 429) {
+          setError(null);
+          setRateLimitSeconds(
+            retrySeconds(payload, response.headers.get("Retry-After")),
+          );
+        } else if (response.status === 503 && errorCode(payload) === "daily_cap") {
+          setError("daily-cap");
+        } else {
+          setError(response.status === 503 ? "unavailable" : "generic");
+        }
         return;
       }
 
@@ -131,7 +188,13 @@ export function ChatWindow() {
 
   function submitMessage(text: string) {
     const trimmed = text.trim();
-    if (!trimmed || isStreaming) return;
+    if (
+      !trimmed ||
+      isStreaming ||
+      rateLimitSeconds !== null
+    ) {
+      return;
+    }
     const userMessage: Message = {
       id: crypto.randomUUID(),
       role: "user",
@@ -191,7 +254,7 @@ export function ChatWindow() {
               <li key={question}>
                 <button
                   type="button"
-                  disabled={isStreaming}
+                  disabled={isStreaming || rateLimitSeconds !== null}
                   onClick={() => submitMessage(question)}
                   className="w-full rounded-xl border border-gold px-3 py-2 text-left text-sm outline-none hover:bg-secondary focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-50"
                 >
@@ -223,9 +286,22 @@ export function ChatWindow() {
         ) : null}
       </div>
 
-      {error ? (
+      {error || rateLimitSeconds !== null ? (
         <div role="alert" className="mx-4 mb-3 rounded-lg bg-secondary p-3 text-sm">
-          {error === "unavailable" ? (
+          {rateLimitSeconds !== null ? (
+            <p>
+              You&apos;re sending messages too fast. Try again in{" "}
+              {rateLimitSeconds} seconds.
+            </p>
+          ) : error === "daily-cap" ? (
+            <p>
+              The assistant has reached its daily limit. You can reach Manassé by{" "}
+              <a className="font-medium underline" href={profile.links.email}>
+                email
+              </a>
+              .
+            </p>
+          ) : error === "unavailable" ? (
             <p>
               The assistant is unavailable right now. You can reach Manassé by{" "}
               <a className="font-medium underline" href={profile.links.email}>
@@ -236,13 +312,15 @@ export function ChatWindow() {
           ) : (
             <p>Something went wrong. Please try again.</p>
           )}
-          <button
-            type="button"
-            onClick={retry}
-            className="mt-2 font-medium underline outline-none focus-visible:ring-2 focus-visible:ring-gold"
-          >
-            Retry
-          </button>
+          {error === "generic" || error === "unavailable" ? (
+            <button
+              type="button"
+              onClick={retry}
+              className="mt-2 font-medium underline outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+              Retry
+            </button>
+          ) : null}
         </div>
       ) : null}
 
@@ -253,31 +331,45 @@ export function ChatWindow() {
         }}
         className="flex items-end gap-2 border-t border-border p-3"
       >
-        <textarea
-          ref={inputRef}
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-          onKeyDown={(event) => {
-            if (
-              event.key === "Enter" &&
-              !event.shiftKey &&
-              !event.nativeEvent.isComposing
-            ) {
-              event.preventDefault();
-              event.currentTarget.form?.requestSubmit();
+        <div className="min-w-0 flex-1">
+          <textarea
+            ref={inputRef}
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+            onKeyDown={(event) => {
+              if (
+                event.key === "Enter" &&
+                !event.shiftKey &&
+                !event.nativeEvent.isComposing
+              ) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+            disabled={
+              isStreaming ||
+              rateLimitSeconds !== null
             }
-          }}
-          disabled={isStreaming}
-          maxLength={1000}
-          rows={2}
-          aria-label="Your message"
-          placeholder="Ask a question…"
-          className="min-h-11 flex-1 resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-60"
-        />
+            maxLength={500}
+            rows={2}
+            aria-label="Your message"
+            placeholder="Ask a question…"
+            className="min-h-11 w-full resize-none rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus-visible:border-gold focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-60"
+          />
+          {input.length > 400 ? (
+            <p className="mt-1 text-right text-xs text-muted-foreground">
+              {input.length}/500
+            </p>
+          ) : null}
+        </div>
         <button
           type="submit"
           aria-label="Send message"
-          disabled={isStreaming || !input.trim()}
+          disabled={
+            isStreaming ||
+            !input.trim() ||
+            rateLimitSeconds !== null
+          }
           className="rounded-lg bg-primary p-3 text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-gold disabled:opacity-50"
         >
           <SendHorizontal aria-hidden="true" className="size-4" />
