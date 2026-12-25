@@ -22,16 +22,14 @@ export const profile: Profile = {
   subtitle: "I design, build, and ship AI-powered web applications from scratch.",
   location: "Lomé, Togo",
   availability: "Open to 100% remote roles worldwide 🌍",
-  about: [
-    // TODO: Replace with a short introduction about your background.
-    "TODO: Add a short paragraph about your background and what you build.",
-    // TODO: Replace with a short description of how you approach your work.
-    "TODO: Add a short paragraph about your approach to design and engineering.",
+    about: [
+    "I'm Manassé PETEOU, a Full-Stack Developer & AI Builder based in Lomé, Togo. With a foundation in technical customer support at Orange Pro and hands-on training in AI-powered development, I build practical web applications, RAG document assistants, and automated workflows using React, Next.js, Node.js, and Python.",
+    "I focus on shipping clean, functional products rather than overcomplicating specs. My background in customer diagnostics taught me to start from real user problems, iterate fast in public, and deliver reliable, responsive interfaces—from corporate web platforms like Tantale Corp to intelligent AI agents.",
   ],
   links: {
     github: "https://github.com/manopeteou",
     linkedin: "https://www.linkedin.com/in/manassé-peteou-a11558373",
     x: "https://x.com/manopeteou",
-    email: "mailto:manassepeteou@gmail.com", // TODO: Replace with the portfolio owner's email.
+    email: "manassepeteou@gmail.com", // TODO: Replace with the portfolio owner's email.
   },
 };
